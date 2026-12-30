@@ -80,6 +80,9 @@ html[dir="rtl"] body{text-align:right}
 </section>
 
 <div class="childTabs" id="childTabs"></div>
+<div class="toolbar" id="viewBar"><button id="vOrg" class="btn">🎨 Son organisateur</button><button id="vNotes" class="btn">📷 Notes et copies</button><label class="btn" id="impBtn">📂 Importer les organisateurs<input id="imp" type="file" accept=".html" hidden></label></div>
+<div id="impMsg" class="status"></div>
+<iframe id="orgFrame" title="Organisateur" style="display:none;width:100%;height:85vh;border:0;border-radius:18px;background:#fff"></iframe>
 
 <div id="studentArea">
   <div class="grid">
@@ -245,10 +248,49 @@ function buildTabs(){
  for(const id of [...ids,"parent"]){
   const b=document.createElement("button");b.className="childTab"+(id===currentChild?" active":"");
   b.textContent=id==="parent"?"👨‍👧‍👦 Parent":"📚 "+childNames[id];
-  b.onclick=()=>{currentChild=id;buildTabs();refresh()};childTabs.appendChild(b)
+  b.onclick=()=>{currentChild=id;view="org";buildTabs();refresh()};childTabs.appendChild(b)
  }
- const p=currentChild==="parent";studentArea.classList.toggle("hidden",p);parentArea.classList.toggle("hidden",!p)
+ showView()
 }
+// Organisateurs de chaque enfant : gardes dans la base privee, jamais dans le code public
+let pages={},view="org",shown="";
+const STATE_RE=/(-organizer-v4|-layout-v4|-lang-v4|-v4-state|-v4-layout|-v4-lang)$/;
+function showView(){
+ const p=currentChild==="parent",has=!p&&!!pages[currentChild],org=has&&view==="org";
+ viewBar.style.display=p?"none":"flex";vOrg.style.display=has?"":"none";vNotes.style.display=has?"":"none";
+ impBtn.style.display=Object.keys(childNames).every(c=>pages[c])?"none":"";
+ vOrg.classList.toggle("primary",org);vNotes.classList.toggle("primary",has&&!org);
+ studentArea.classList.toggle("hidden",p||org);parentArea.classList.toggle("hidden",!p);
+ orgFrame.style.display=org?"block":"none";
+ if(!org){shown="";orgFrame.removeAttribute("srcdoc")}
+ else if(shown!==currentChild){shown=currentChild;openPage(currentChild)}
+}
+async function openPage(c){
+ const html=pages[c];orgFrame.removeAttribute("srcdoc");
+ const keys=new Set();for(const m of html.matchAll(/["'`]([\w-]+)["'`]/g))if(STATE_RE.test(m[1]))keys.add(m[1]);
+ try{for(const k of keys){const s=await fs.collection("state").doc(k).get();
+  if(s.exists)localStorage.setItem(k,s.data().v);else if(localStorage.getItem(k)!=null)await fs.collection("state").doc(k).set({v:localStorage.getItem(k)})}}catch(e){dbError(e)}
+ if(shown===c)orgFrame.srcdoc=html
+}
+const timers={};
+addEventListener("storage",e=>{if(!e.key||!STATE_RE.test(e.key)||e.newValue==null||!auth.currentUser)return;
+ clearTimeout(timers[e.key]);timers[e.key]=setTimeout(()=>fs.collection("state").doc(e.key).set({v:e.newValue}).catch(dbError),700)});
+vOrg.onclick=()=>{view="org";showView()};vNotes.onclick=()=>{view="notes";showView();refresh()};
+const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+imp.onchange=async()=>{
+ const f=imp.files[0];imp.value="";if(!f)return;
+ try{
+  const m=(await f.text()).match(/<script type="application\/json" id="docs">([\s\S]*?)<\/script>/);
+  const docs=JSON.parse(m[1]).slice(1);let n=0;
+  for(let html of docs){
+   html=html.replace(/<button onclick="location\.reload\(\)"[\s\S]*?<\/button>/,"");
+   const h=norm(html);let best=null,max=0;
+   for(const [id,name] of Object.entries(childNames)){const c=h.split(norm(name).slice(0,4)).length-1;if(c>max){max=c;best=id}}
+   if(best){await fs.collection("pages").doc(best).set({html});n++}
+  }
+  impMsg.textContent=n+" organisateur(s) importé(s)."
+ }catch(e){console.error(e);impMsg.textContent="Choisis le fichier organisateur.html du dossier « Organisateur familial »."}
+};
 function refresh(){renderGallery();renderStats();renderParent()}
 
 date.value=new Date().toISOString().slice(0,10);
@@ -285,12 +327,13 @@ loginForm.onsubmit=async e=>{e.preventDefault();lgMsg.textContent="Connexion…"
  catch(err){lgMsg.textContent=err.code==="auth/network-request-failed"?"Pas de connexion internet.":"E-mail ou mot de passe incorrect."}};
 let asked=false;
 auth.onAuthStateChanged(user=>{
- unsub.forEach(f=>f());unsub=[];RECORDS=[];childNames={};
+ unsub.forEach(f=>f());unsub=[];RECORDS=[];childNames={};pages={};shown="";view="org";orgFrame.removeAttribute("srcdoc");
  login.style.display=user?"none":"block";app.style.display=user?"block":"none";
  if(!user)return;
  buildTabs();refresh();
  unsub.push(settingsDoc().onSnapshot(s=>{childNames=(s.data()||{}).names||{};buildTabs();refresh();
   if(!s.exists&&!s.metadata.fromCache&&!asked){asked=true;askNames()}},dbError));
+ unsub.push(fs.collection("pages").onSnapshot(q=>{pages={};q.docs.forEach(x=>pages[x.id]=x.data().html);shown="";showView()},dbError));
  unsub.push(evals().onSnapshot(q=>{RECORDS=q.docs.map(x=>Object.assign({},x.data(),{id:x.id}));refresh()},dbError))
 });
 
