@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Organisateur familial V5 - Scanner de notes</title>
+<style>
+:root{
+  --bg:#f4f6f8;--card:#fff;--ink:#24313a;--muted:#727d85;--line:#dfe5e9;
+  --accent:#425d6b;--accent2:#e7eef2;--green:#dff1e5;--amber:#fff3d7;--red:#fde8e5;--lav:#eee9f8;
+  --shadow:0 10px 30px rgba(35,50,60,.08)
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Tahoma,Arial,sans-serif;background:linear-gradient(180deg,#fbfcfd,var(--bg));color:var(--ink)}
+.wrap{max-width:1380px;margin:auto;padding:18px}
+.hero{background:linear-gradient(135deg,#fff,#f8fafb 60%,#eef3f5);border:1px solid var(--line);border-radius:26px;padding:20px;box-shadow:var(--shadow)}
+.heroTop{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.badge{display:inline-block;background:var(--accent2);padding:8px 12px;border-radius:999px;font-weight:800;margin-bottom:8px}
+h1{margin:0;font-size:clamp(30px,5vw,48px)}.sub{color:var(--muted);margin-top:6px}
+.langs,.childTabs,.toolbar{display:flex;gap:8px;flex-wrap:wrap}
+.lang,.childTab,.btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 13px;border-radius:12px;font-weight:700;cursor:pointer}
+.lang.active,.childTab.active,.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.toolbar{margin:14px 0}.childTabs{margin:14px 0}
+.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}@media(max-width:980px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;box-shadow:var(--shadow)}
+.card h2,.card h3{margin-top:0}
+.formGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}@media(max-width:650px){.formGrid{grid-template-columns:1fr}}
+label{display:grid;gap:6px;font-size:13px;color:var(--muted)}
+input,select,textarea{font:inherit;width:100%;border:1px solid var(--line);border-radius:11px;padding:10px;background:#fff;color:var(--ink)}
+textarea{min-height:100px;resize:vertical}
+.photoBox{border:2px dashed #cfd8dd;border-radius:18px;padding:14px;background:#fbfcfd;text-align:center}
+.photoBox.drag{background:#eef5f7;border-color:#7a9aaa}
+.previewWrap{display:none;margin-top:10px}.previewWrap.show{display:block}
+.preview{max-width:100%;max-height:420px;border-radius:14px;border:1px solid var(--line);object-fit:contain;background:#f6f6f6}
+.ocrBar{height:10px;background:#edf0f2;border-radius:999px;overflow:hidden;margin-top:10px}.ocrBar span{display:block;height:100%;width:0%;background:#6f91a2}
+.status{margin-top:8px;color:var(--muted);font-size:13px}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}@media(max-width:700px){.summary{grid-template-columns:1fr 1fr}}
+.kpi{border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center;background:#fff}.kpi strong{display:block;font-size:22px;margin-top:4px}
+.gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}@media(max-width:760px){.gallery{grid-template-columns:1fr}}
+.item{border:1px solid var(--line);border-radius:16px;padding:10px;background:#fff;display:grid;grid-template-columns:120px 1fr;gap:10px}
+.item img{width:120px;height:150px;object-fit:cover;border-radius:12px;border:1px solid var(--line);background:#f2f2f2}
+.meta strong{display:block;font-size:17px}.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.chip{background:#eef3f5;border-radius:999px;padding:5px 8px;font-size:12px}
+.obs{background:#faf8ff;border:1px solid #e4dcf2;border-radius:12px;padding:8px;font-size:13px;margin-top:8px}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.smallBtn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 9px;cursor:pointer}
+.parentFeed{display:grid;gap:8px;max-height:520px;overflow:auto}.feed{border-inline-start:4px solid #8198a4;border-radius:12px;background:#fbfcfd;padding:10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-inline-end:1px solid var(--line)}
+.cloudBox{background:linear-gradient(135deg,#f7fbff,#fff);border:1px solid var(--line);border-radius:18px;padding:12px}.cloudGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:700px){.cloudGrid{grid-template-columns:1fr}}
+.note{background:var(--amber);border:1px solid #f2dfaa;border-radius:14px;padding:10px;font-size:13px}
+.good{background:var(--green)}.bad{background:var(--red)}
+.hidden{display:none!important}
+.footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
+html[dir="rtl"] body{text-align:right}
+</style>
+</head>
+<body>
+<div id="login" class="card" style="max-width:380px;margin:12vh auto;display:none">
+  <h2>Organisateur familial</h2>
+  <form id="loginForm">
+    <label>E-mail<input id="lgEmail" type="email" autocomplete="username" required></label>
+    <label style="margin-top:10px">Mot de passe<input id="lgPass" type="password" autocomplete="current-password" required></label>
+    <div class="toolbar"><button class="btn primary" type="submit">Se connecter</button></div>
+    <div id="lgMsg" class="status"></div>
+  </form>
+</div>
+<div class="wrap" id="app" style="display:none">
+<section class="hero">
+  <div class="heroTop">
+    <div>
+      <div class="badge" data-i18n="badge">Organisateur familial V5</div>
+      <h1 data-i18n="title">Notes, copies et suivi familial</h1>
+      <div class="sub" data-i18n="subtitle">Photographier une copie, détecter la note et l’observation, classer automatiquement et suivre l’évolution.</div>
+    </div>
+    <div class="langs">
+      <button class="lang" data-lang="ar">العربية</button>
+      <button class="lang active" data-lang="fr">Français</button>
+      <button class="lang" data-lang="en">English</button>
+      <button class="lang" data-lang="es">Español</button>
+    </div>
+  </div>
+</section>
+
+<div class="childTabs" id="childTabs"></div>
+
+<div id="studentArea">
+  <div class="grid">
+    <section class="card">
+      <h2 data-i18n="addEvaluation">📷 Ajouter une évaluation</h2>
+      <div class="formGrid">
+        <label><span data-i18n="term">Trimestre</span>
+          <select id="term"><option value="1"></option><option value="2"></option><option value="3"></option></select>
+        </label>
+        <label><span data-i18n="date">Date</span><input id="date" type="date"></label>
+        <label><span data-i18n="subject">Matière</span><input id="subject" type="text"></label>
+        <label><span data-i18n="type">Type</span>
+          <select id="type"></select>
+        </label>
+        <label><span data-i18n="score">Note</span><input id="score" type="number" step="0.25" min="0"></label>
+        <label><span data-i18n="outOf">Sur</span><input id="maxScore" type="number" step="0.25" min="1" value="20"></label>
+      </div>
+
+      <div class="photoBox" id="dropZone" style="margin-top:12px">
+        <div style="font-size:34px">📷</div>
+        <strong data-i18n="photoPrompt">Prendre une photo ou choisir une image</strong>
+        <div class="status" data-i18n="photoHelp">Depuis le téléphone, le bouton peut ouvrir directement l’appareil photo.</div>
+        <input id="photoInput" type="file" accept="image/*" capture="environment" style="margin-top:10px">
+        <div class="previewWrap" id="previewWrap">
+          <img id="preview" class="preview" alt="">
+        </div>
+        <div class="ocrBar"><span id="ocrProgress"></span></div>
+        <div class="status" id="ocrStatus"></div>
+        <div class="toolbar" style="justify-content:center">
+          <button id="runOCR" class="btn primary" data-i18n="detect">🔎 Détecter note + observation</button>
+          <button id="clearPhoto" class="btn" data-i18n="clear">Effacer</button>
+        </div>
+      </div>
+
+      <label style="margin-top:12px"><span data-i18n="observation">Observation / appréciation</span><textarea id="observation"></textarea></label>
+      <label style="margin-top:10px"><span data-i18n="ocrText">Texte détecté</span><textarea id="ocrText"></textarea></label>
+
+      <div class="toolbar">
+        <button id="saveEval" class="btn primary" data-i18n="save">💾 Enregistrer</button>
+      </div>
+      <div id="saveStatus" class="status"></div>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="overview">📊 Vue rapide</h2>
+      <div class="summary">
+        <div class="kpi"><span data-i18n="avg">Moyenne</span><strong id="avg">—</strong></div>
+        <div class="kpi"><span data-i18n="count">Copies</span><strong id="count">0</strong></div>
+        <div class="kpi"><span data-i18n="best">Meilleure note</span><strong id="best">—</strong></div>
+        <div class="kpi"><span data-i18n="withPhoto">Avec photo</span><strong id="withPhoto">0</strong></div>
+      </div>
+      <div class="toolbar"><button id="editNames" class="btn">✏️ Prénoms des enfants</button><button id="logout" class="btn">Se déconnecter</button></div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:14px">
+    <h2 data-i18n="history">🗂 Historique des copies</h2>
+    <div class="toolbar">
+      <select id="filterTerm"><option value="all"></option><option value="1"></option><option value="2"></option><option value="3"></option></select>
+      <select id="filterType"></select>
+    </div>
+    <div id="gallery" class="gallery"></div>
+  </section>
+</div>
+
+<section id="parentArea" class="card hidden">
+  <h2 data-i18n="parentDashboard">👨‍👧‍👦 Tableau de bord Parent</h2>
+  <div class="summary" id="pKpis"></div>
+  <h3 data-i18n="recentActivity">Activité récente</h3>
+  <div id="parentFeed" class="parentFeed"></div>
+</section>
+
+<div class="footer" data-i18n="footer">Organisateur familial V5 • Import photo + OCR + suivi Parent • Cloud prêt à connecter</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+<script>
+const T={
+fr:{
+ badge:"Organisateur familial V5",title:"Notes, copies et suivi familial",subtitle:"Photographier une copie, détecter la note et l’observation, classer automatiquement et suivre l’évolution.",
+ addEvaluation:"📷 Ajouter une évaluation",term:"Trimestre",date:"Date",subject:"Matière",type:"Type",score:"Note",outOf:"Sur",
+ photoPrompt:"Prendre une photo ou choisir une image",photoHelp:"Depuis le téléphone, le bouton peut ouvrir directement l’appareil photo.",detect:"🔎 Détecter note + observation",clear:"Effacer",
+ observation:"Observation / appréciation",ocrText:"Texte détecté",save:"💾 Enregistrer",overview:"📊 Vue rapide",avg:"Moyenne",count:"Copies",best:"Meilleure note",withPhoto:"Avec photo",
+ localNote:"Cette V5 fonctionne déjà localement. Les photos sont stockées dans le navigateur via IndexedDB. La synchronisation Firebase sera activée dès qu’on ajoute la configuration du projet.",
+ cloudTitle:"☁️ Préparation Cloud Firebase",familyCode:"Code famille",saveCloud:"Enregistrer la configuration",history:"🗂 Historique des copies",
+ parentDashboard:"👨‍👧‍👦 Tableau de bord Parent",totalCopies:"Total copies",recentActivity:"Activité récente",footer:"Organisateur familial V5 • Import photo + OCR + suivi Parent",
+ t1:"1er trimestre",t2:"2e trimestre",t3:"3e trimestre",allTerms:"Tous les trimestres",allTypes:"Tous les types",
+ devoir:"Devoir",controle:"Contrôle",composition:"Composition",evaluation:"Évaluation",interro:"Interrogation",
+ saved:"Enregistré.",ocrReady:"Image prête pour analyse.",ocrWorking:"Analyse OCR en cours…",ocrDone:"Analyse terminée.",ocrFail:"OCR indisponible ou impossible sur cette image.",needPhoto:"Ajoute d’abord une photo.",deleted:"Copie supprimée.",
+ noItems:"Aucune copie enregistrée pour le moment.",view:"Voir",delete:"Supprimer",noteDetected:"Note détectée",obsDetected:"Observation détectée",cloudSaved:"Configuration enregistrée localement."
+},
+ar:{
+ badge:"المنظم العائلي V5",title:"العلامات، النسخ والمتابعة العائلية",subtitle:"تصوير ورقة، اكتشاف العلامة والملاحظة، تصنيفها ومتابعة التطور.",
+ addEvaluation:"📷 إضافة تقييم",term:"الفصل",date:"التاريخ",subject:"المادة",type:"النوع",score:"العلامة",outOf:"على",
+ photoPrompt:"التقاط صورة أو اختيار صورة",photoHelp:"على الهاتف يمكن فتح الكاميرا مباشرة.",detect:"🔎 اكتشاف العلامة + الملاحظة",clear:"مسح",
+ observation:"ملاحظة / تقدير",ocrText:"النص المكتشف",save:"💾 حفظ",overview:"📊 نظرة سريعة",avg:"المعدل",count:"النسخ",best:"أفضل علامة",withPhoto:"مع صورة",
+ localNote:"هذه النسخة تعمل محلياً الآن. الصور محفوظة داخل المتصفح عبر IndexedDB. يتم تفعيل Firebase بعد إدخال إعدادات المشروع.",
+ cloudTitle:"☁️ إعداد Firebase Cloud",familyCode:"رمز العائلة",saveCloud:"حفظ الإعدادات",history:"🗂 سجل النسخ",
+ parentDashboard:"👨‍👧‍👦 لوحة متابعة الوالد",totalCopies:"إجمالي النسخ",recentActivity:"النشاط الأخير",footer:"المنظم العائلي V5 • صور + OCR + متابعة الوالد • جاهز للسحابة",
+ t1:"الفصل الأول",t2:"الفصل الثاني",t3:"الفصل الثالث",allTerms:"كل الفصول",allTypes:"كل الأنواع",
+ devoir:"واجب",controle:"اختبار",composition:"تركيب",evaluation:"تقييم",interro:"استجواب",
+ saved:"تم الحفظ.",ocrReady:"الصورة جاهزة للتحليل.",ocrWorking:"جاري تحليل الصورة…",ocrDone:"انتهى التحليل.",ocrFail:"تعذر تشغيل OCR على هذه الصورة.",needPhoto:"أضف صورة أولاً.",deleted:"تم حذف النسخة.",
+ noItems:"لا توجد نسخ محفوظة حالياً.",view:"عرض",delete:"حذف",noteDetected:"تم اكتشاف العلامة",obsDetected:"تم اكتشاف الملاحظة",cloudSaved:"تم حفظ إعدادات السحابة محلياً."
+},
+en:{
+ badge:"Family Organizer V5",title:"Grades, papers and family tracking",subtitle:"Photograph a paper, detect the grade and comment, classify it and track progress.",
+ addEvaluation:"📷 Add assessment",term:"Term",date:"Date",subject:"Subject",type:"Type",score:"Score",outOf:"Out of",
+ photoPrompt:"Take a photo or choose an image",photoHelp:"On a phone, the button can open the camera directly.",detect:"🔎 Detect score + comment",clear:"Clear",
+ observation:"Comment / teacher note",ocrText:"Detected text",save:"💾 Save",overview:"📊 Quick view",avg:"Average",count:"Papers",best:"Best score",withPhoto:"With photo",
+ localNote:"This V5 already works locally. Photos are stored in the browser with IndexedDB. Firebase sync will be enabled once the project configuration is added.",
+ cloudTitle:"☁️ Firebase Cloud setup",familyCode:"Family code",saveCloud:"Save configuration",history:"🗂 Paper history",
+ parentDashboard:"👨‍👧‍👦 Parent dashboard",totalCopies:"Total papers",recentActivity:"Recent activity",footer:"Family Organizer V5 • Photo import + OCR + Parent tracking",
+ t1:"Term 1",t2:"Term 2",t3:"Term 3",allTerms:"All terms",allTypes:"All types",
+ devoir:"Homework",controle:"Test",composition:"Exam",evaluation:"Assessment",interro:"Quiz",
+ saved:"Saved.",ocrReady:"Image ready for analysis.",ocrWorking:"OCR analysis in progress…",ocrDone:"Analysis complete.",ocrFail:"OCR unavailable or failed on this image.",needPhoto:"Add a photo first.",deleted:"Paper deleted.",
+ noItems:"No papers saved yet.",view:"View",delete:"Delete",noteDetected:"Score detected",obsDetected:"Comment detected",cloudSaved:"Cloud configuration saved locally."
+},
+es:{
+ badge:"Organizador familiar V5",title:"Notas, copias y seguimiento familiar",subtitle:"Fotografiar una prueba, detectar la nota y la observación, clasificarla y seguir la evolución.",
+ addEvaluation:"📷 Añadir evaluación",term:"Trimestre",date:"Fecha",subject:"Asignatura",type:"Tipo",score:"Nota",outOf:"Sobre",
+ photoPrompt:"Hacer una foto o elegir una imagen",photoHelp:"En el teléfono, el botón puede abrir directamente la cámara.",detect:"🔎 Detectar nota + observación",clear:"Borrar",
+ observation:"Observación / comentario",ocrText:"Texto detectado",save:"💾 Guardar",overview:"📊 Vista rápida",avg:"Media",count:"Copias",best:"Mejor nota",withPhoto:"Con foto",
+ localNote:"Esta V5 ya funciona localmente. Las fotos se guardan en el navegador mediante IndexedDB. La sincronización Firebase se activará al añadir la configuración del proyecto.",
+ cloudTitle:"☁️ Preparación Firebase Cloud",familyCode:"Código familiar",saveCloud:"Guardar configuración",history:"🗂 Historial de copias",
+ parentDashboard:"👨‍👧‍👦 Panel Parent",totalCopies:"Total copias",recentActivity:"Actividad reciente",footer:"Organizador familiar V5 • Fotos + OCR + seguimiento Parent • Preparado para cloud",
+ t1:"1.er trimestre",t2:"2.º trimestre",t3:"3.er trimestre",allTerms:"Todos los trimestres",allTypes:"Todos los tipos",
+ devoir:"Deber",controle:"Control",composition:"Examen",evaluation:"Evaluación",interro:"Interrogación",
+ saved:"Guardado.",ocrReady:"Imagen lista para analizar.",ocrWorking:"Analizando con OCR…",ocrDone:"Análisis terminado.",ocrFail:"OCR no disponible o falló con esta imagen.",needPhoto:"Añade primero una foto.",deleted:"Copia eliminada.",
+ noItems:"Todavía no hay copias guardadas.",view:"Ver",delete:"Eliminar",noteDetected:"Nota detectada",obsDetected:"Observación detectada",cloudSaved:"Configuración cloud guardada localmente."
+}
+};
+
+let lang=localStorage.getItem("family-v5-lang")||"fr";
+let currentChild="c1";
+let currentPhotoBlob=null,currentPhotoURL=null;
+let childNames={};
+let RECORDS=[],unsub=[];
+
+function tr(k){return (T[lang]||T.fr)[k]||k}
+function applyLang(){
+ document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+ document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent=tr(el.dataset.i18n));
+ document.querySelectorAll(".lang").forEach(b=>b.classList.toggle("active",b.dataset.lang===lang));
+ const terms=[tr("t1"),tr("t2"),tr("t3")];
+ [...term.options].forEach((o,i)=>o.textContent=terms[i]);
+ filterTerm.innerHTML=`<option value="all">${tr("allTerms")}</option>`+terms.map((x,i)=>`<option value="${i+1}">${x}</option>`).join("");
+ type.innerHTML=typeOptions();
+ filterType.innerHTML=`<option value="all">${tr("allTypes")}</option>`+typeOptions();
+ subject.placeholder=tr("subject");observation.placeholder=tr("observation");
+ renderGallery();renderParent();
+}
+function typeOptions(){return [["devoir","devoir"],["controle","controle"],["composition","composition"],["evaluation","evaluation"],["interro","interro"]].map(([v,k])=>`<option value="${v}">${tr(k)}</option>`).join("")}
+document.querySelectorAll(".lang").forEach(b=>b.onclick=()=>{lang=b.dataset.lang;localStorage.setItem("family-v5-lang",lang);applyLang()});
+
+function buildTabs(){
+ const ids=Object.keys(childNames).sort();
+ if(currentChild!=="parent"&&!childNames[currentChild])currentChild=ids[0]||"c1";
+ childTabs.innerHTML="";
+ for(const id of [...ids,"parent"]){
+  const b=document.createElement("button");b.className="childTab"+(id===currentChild?" active":"");
+  b.textContent=id==="parent"?"👨‍👧‍👦 Parent":"📚 "+childNames[id];
+  b.onclick=()=>{currentChild=id;buildTabs();refresh()};childTabs.appendChild(b)
+ }
+ const p=currentChild==="parent";studentArea.classList.toggle("hidden",p);parentArea.classList.toggle("hidden",!p)
+}
+function refresh(){renderGallery();renderStats();renderParent()}
+
+date.value=new Date().toISOString().slice(0,10);
+
+// Base privee Firebase (seuls les comptes autorises par les regles peuvent lire et ecrire)
+firebase.initializeApp({apiKey:"AIzaSyALOJlda2AXCqBY1rdRSr1v7dY8AMXkr14",authDomain:"la-famille-8bc90.firebaseapp.com",projectId:"la-famille-8bc90",appId:"1:690077680929:web:b4ce9c199cd7916623aa60"});
+const auth=firebase.auth(),fs=firebase.firestore();
+const evals=()=>fs.collection("evaluations");
+const settingsDoc=()=>fs.collection("settings").doc("children");
+const blobToData=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});
+async function addRecord(rec){
+ if(rec.photo){ // une fiche est limitee a 1 Mo : on reduit la photo jusqu'a ce qu'elle tienne
+  let b=rec.photo,dim=1600,q=.8,data=await blobToData(b);
+  while(data.length>900000&&dim>500){dim-=200;q=Math.max(.55,q-.05);b=await compressImage(rec.photo,dim,q);data=await blobToData(b)}
+  rec.photo=data
+ }
+ await evals().add(rec)
+}
+async function allRecords(){return RECORDS.slice()}
+async function deleteRecord(id){await evals().doc(id).delete()}
+function dbError(e){console.error(e);saveStatus.textContent=e.code==="permission-denied"?"Ce compte n’a pas accès aux notes.":"Connexion à la base impossible : "+(e.code||e.message)}
+
+async function askNames(){
+ const cur=Object.keys(childNames).sort().map(k=>childNames[k]).join(", ");
+ const v=prompt("Prénoms des enfants, séparés par des virgules (l’ordre compte : garde-le) :",cur);
+ if(v===null)return;
+ const names={};v.split(/[,،;]/).map(x=>x.trim()).filter(Boolean).forEach((n,i)=>names["c"+(i+1)]=n);
+ if(Object.keys(names).length)await settingsDoc().set({names}).catch(dbError)
+}
+editNames.onclick=askNames;
+logout.onclick=()=>auth.signOut();
+loginForm.onsubmit=async e=>{e.preventDefault();lgMsg.textContent="Connexion…";
+ try{await auth.signInWithEmailAndPassword(lgEmail.value.trim(),lgPass.value);lgPass.value="";lgMsg.textContent=""}
+ catch(err){lgMsg.textContent=err.code==="auth/network-request-failed"?"Pas de connexion internet.":"E-mail ou mot de passe incorrect."}};
+let asked=false;
+auth.onAuthStateChanged(user=>{
+ unsub.forEach(f=>f());unsub=[];RECORDS=[];childNames={};
+ login.style.display=user?"none":"block";app.style.display=user?"block":"none";
+ if(!user)return;
+ buildTabs();refresh();
+ unsub.push(settingsDoc().onSnapshot(s=>{childNames=(s.data()||{}).names||{};buildTabs();refresh();
+  if(!s.exists&&!s.metadata.fromCache&&!asked){asked=true;askNames()}},dbError));
+ unsub.push(evals().onSnapshot(q=>{RECORDS=q.docs.map(x=>Object.assign({},x.data(),{id:x.id}));refresh()},dbError))
+});
+
+photoInput.onchange=async e=>{const f=e.target.files?.[0];if(f)await handlePhoto(f)};
+dropZone.addEventListener("dragover",e=>{e.preventDefault();dropZone.classList.add("drag")});
+dropZone.addEventListener("dragleave",()=>dropZone.classList.remove("drag"));
+dropZone.addEventListener("drop",async e=>{e.preventDefault();dropZone.classList.remove("drag");const f=e.dataTransfer.files?.[0];if(f&&f.type.startsWith("image/"))await handlePhoto(f)});
+
+async function handlePhoto(file){
+ currentPhotoBlob=await compressImage(file,1600,.84);
+ if(currentPhotoURL)URL.revokeObjectURL(currentPhotoURL);
+ currentPhotoURL=URL.createObjectURL(currentPhotoBlob);preview.src=currentPhotoURL;previewWrap.classList.add("show");
+ ocrStatus.textContent=tr("ocrReady");ocrProgress.style.width="0%";
+}
+function compressImage(file,maxDim,quality){
+ return new Promise((resolve,reject)=>{
+  const img=new Image(),url=URL.createObjectURL(file);
+  img.onload=()=>{let w=img.width,h=img.height,scale=Math.min(1,maxDim/Math.max(w,h));w=Math.round(w*scale);h=Math.round(h*scale);
+   const c=document.createElement("canvas");c.width=w;c.height=h;const ctx=c.getContext("2d");ctx.drawImage(img,0,0,w,h);
+   c.toBlob(b=>{URL.revokeObjectURL(url);b?resolve(b):reject(new Error("compression"))},"image/jpeg",quality)};
+  img.onerror=reject;img.src=url;
+ })
+}
+clearPhoto.onclick=()=>{currentPhotoBlob=null;if(currentPhotoURL)URL.revokeObjectURL(currentPhotoURL);currentPhotoURL=null;preview.src="";previewWrap.classList.remove("show");photoInput.value="";ocrText.value="";ocrStatus.textContent="";ocrProgress.style.width="0%"};
+
+runOCR.onclick=async()=>{
+ if(!currentPhotoBlob){ocrStatus.textContent=tr("needPhoto");return}
+ if(!window.Tesseract){ocrStatus.textContent=tr("ocrFail");return}
+ try{
+  ocrStatus.textContent=tr("ocrWorking");ocrProgress.style.width="5%";
+  const result=await Tesseract.recognize(currentPhotoBlob,"fra+ara+eng+spa",{logger:m=>{if(m.status==="recognizing text")ocrProgress.style.width=Math.round((m.progress||0)*100)+"%"}});
+  const text=(result.data.text||"").trim();ocrText.value=text;detectFields(text);ocrProgress.style.width="100%";ocrStatus.textContent=tr("ocrDone")
+ }catch(e){console.error(e);ocrStatus.textContent=tr("ocrFail")}
+};
+function detectFields(text){
+ const normalized=text.replace(/\s+/g," ");
+ const scorePatterns=[
+  /(?:note|score|mark|nota|العلامة|النقطة)\s*[:=]?\s*(\d{1,2}(?:[.,]\d{1,2})?)\s*\/\s*(\d{1,2})/i,
+  /(\d{1,2}(?:[.,]\d{1,2})?)\s*\/\s*(20|10|100)\b/,
+  /(?:note|score|mark|nota|العلامة|النقطة)\s*[:=]?\s*(\d{1,2}(?:[.,]\d{1,2})?)/i
+ ];
+ let match=null;
+ for(const p of scorePatterns){match=normalized.match(p);if(match)break}
+ if(match){
+  score.value=String(match[1]).replace(",",".");
+  if(match[2])maxScore.value=match[2];
+  ocrStatus.textContent=tr("noteDetected");
+ }
+ const obsPatterns=[
+  /(?:observation|appr[eé]ciation|remarque|commentaire|comment|observaci[oó]n|ملاحظة|ملاحظات)\s*[:\-]\s*(.{3,180})/i,
+  /(?:bien|tr[eè]s bien|excellent|bon travail|bravo|continue|à revoir|a revoir|insuffisant|جيد|جيد جدا|ممتاز|أحسنت)(.{0,120})/i
+ ];
+ let obs="";
+ for(const p of obsPatterns){const m=normalized.match(p);if(m){obs=(m[1]||m[0]).trim();break}}
+ if(obs){observation.value=obs;ocrStatus.textContent+=(ocrStatus.textContent?" • ":"")+tr("obsDetected")}
+}
+
+saveEval.onclick=async()=>{
+ const sub=subject.value.trim(),sc=parseFloat(score.value),mx=parseFloat(maxScore.value);
+ if(!sub||!Number.isFinite(sc)||!Number.isFinite(mx)||mx<=0){saveStatus.textContent="Matière + note + barème requis.";return}
+ const rec={child:currentChild,term:term.value,date:date.value||new Date().toISOString().slice(0,10),subject:sub,type:type.value,score:sc,maxScore:mx,observation:observation.value.trim(),ocrText:ocrText.value.trim(),photo:currentPhotoBlob||null,createdAt:Date.now()};
+ if(!childNames[currentChild]){saveStatus.textContent="Ajoute d’abord les prénoms.";return}
+ saveStatus.textContent="Enregistrement…";
+ try{await addRecord(rec)}catch(e){dbError(e);return}
+ saveStatus.textContent=tr("saved");subject.value="";score.value="";observation.value="";ocrText.value="";clearPhoto.click();
+ renderGallery();renderStats();renderParent()
+};
+
+filterTerm.onchange=renderGallery;filterType.onchange=renderGallery;
+async function renderGallery(){
+ if(currentChild==="parent")return;
+ const all=(await allRecords()).filter(r=>r.child===currentChild).sort((a,b)=>b.createdAt-a.createdAt);
+ const list=all.filter(r=>(filterTerm.value==="all"||r.term===filterTerm.value)&&(filterType.value==="all"||r.type===filterType.value));
+ gallery.innerHTML="";
+ if(!list.length){gallery.innerHTML=`<div class="note">${tr("noItems")}</div>`;renderStats();return}
+ for(const r of list){
+  const el=document.createElement("div");el.className="item";
+  let imgHTML='<div style="width:120px;height:150px;border-radius:12px;background:#f0f2f3;display:grid;place-items:center">📄</div>';
+  if(r.photo&&/^data:image\//.test(r.photo))imgHTML=`<img src="${escapeHtml(r.photo)}" alt="">`;
+  el.innerHTML=`${imgHTML}<div class="meta"><strong>${escapeHtml(r.subject)} • ${Number(r.score)}/${Number(r.maxScore)}</strong><div class="chips"><span class="chip">${tr("t"+r.term)}</span><span class="chip">${tr(r.type)}</span><span class="chip">${escapeHtml(r.date)}</span></div>${r.observation?`<div class="obs">${escapeHtml(r.observation)}</div>`:""}<div class="actions"><button class="smallBtn viewBtn">${tr("view")}</button><button class="smallBtn delBtn">${tr("delete")}</button></div></div>`;
+  el.querySelector(".viewBtn").onclick=()=>{if(r.photo){fetch(r.photo).then(x=>x.blob()).then(b=>window.open(URL.createObjectURL(b),"_blank"))}else alert("Pas de photo")};
+  el.querySelector(".delBtn").onclick=async()=>{await deleteRecord(r.id);saveStatus.textContent=tr("deleted");renderGallery();renderStats();renderParent()};
+  gallery.appendChild(el)
+ }
+ renderStats()
+}
+function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]))}
+
+async function renderStats(){
+ if(currentChild==="parent")return;
+ const list=(await allRecords()).filter(r=>r.child===currentChild);
+ const vals=list.map(r=>r.maxScore>0?r.score/r.maxScore*100:0),a=vals.length?vals.reduce((x,y)=>x+y,0)/vals.length:0,b=vals.length?Math.max(...vals):0;
+ avg.textContent=vals.length?a.toFixed(1)+"%":"—";count.textContent=list.length;best.textContent=vals.length?b.toFixed(0)+"%":"—";withPhoto.textContent=list.filter(r=>!!r.photo).length
+}
+async function renderParent(){
+ const list=(await allRecords()).sort((a,b)=>b.createdAt-a.createdAt);
+ pKpis.innerHTML="";
+ const kpi=(n,v)=>{const el=document.createElement("div");el.className="kpi";el.innerHTML=`<span>${escapeHtml(n)}</span><strong>${escapeHtml(v)}</strong>`;pKpis.appendChild(el)};
+ for(const c of Object.keys(childNames).sort()){
+  const x=list.filter(r=>r.child===c),vals=x.map(r=>r.maxScore>0?r.score/r.maxScore*100:0);
+  kpi(childNames[c],vals.length?(vals.reduce((u,v)=>u+v,0)/vals.length).toFixed(1)+"%":"—")
+ }
+ kpi(tr("totalCopies"),String(list.length));
+ parentFeed.innerHTML="";
+ list.slice(0,20).forEach(r=>{const el=document.createElement("div");el.className="feed";el.innerHTML=`<strong>${escapeHtml(childNames[r.child]||"")} • ${escapeHtml(r.subject)} • ${Number(r.score)}/${Number(r.maxScore)}</strong><div>${tr(r.type)} • ${tr("t"+r.term)} • ${escapeHtml(r.date)}</div>${r.observation?`<div class="obs">${escapeHtml(r.observation)}</div>`:""}`;parentFeed.appendChild(el)});
+ if(!list.length)parentFeed.innerHTML=`<div class="note">${tr("noItems")}</div>`
+}
+
+applyLang();
+</script>
+</body>
+</html>
